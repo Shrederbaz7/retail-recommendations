@@ -1,0 +1,10 @@
+services:
+  api:
+    build: .
+    container_name: retail-recs-api
+    ports:
+      - "8000:8000"
+    environment:
+      - API_HOST=0.0.0.0
+      - API_PORT=8000
+    restart: unless-stopped

@@ -1,0 +1,47 @@
+
+# Git
+.git/
+.gitignore
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+venv/
+env/
+.venv/
+
+# Данные и артефакты
+data/
+*.csv
+*.parquet
+*.json
+*.egg-info/
+dist/
+build/
+
+# IDE и редакторы
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Тесты и документация (не нужны в runtime-образе)
+tests/
+notebooks/
+docs/
+*.md
+!README.md
+
+# Docker
+Dockerfile
+docker-compose.yml
+.dockerignore
+
+# CI/CD
+.github/
+
+# OS
+.DS_Store
+Thumbs.db
