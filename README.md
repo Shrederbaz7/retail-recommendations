@@ -113,23 +113,23 @@ graph TD
 
 ```text
 retail-recommendations/
-├── .github/workflows/ci.yml       
+├── .github/workflows/ci.yml  
 ├── api/
 │   ├── __init__.py
-│   └── deployment.py               
-├── docs/                          
-│   ├── index.html                 
-│   ├── generate_charts.py         
-│   ├── .nojekyll                  
-│   └── images/                    
+│   └── deployment.py  
+├── docs/  
+│   ├── index.html  
+│   ├── generate_charts.py  
+│   ├── .nojekyll  
+│   └── images/  
 ├── notebooks/
-│   └── demo_pipeline.ipynb        
-├── src/retail_recs/               
+│   └── demo_pipeline.ipynb  
+├── src/retail_recs/  
 │   ├── __init__.py
 │   ├── config.py                  # настройки через pydantic-settings
-│   ├── data_preparation.py        
+│   ├── data_preparation.py  
 │   ├── modeling.py                # Baseline + Item-Item CF
-│   └── evaluation.py              
+│   └── evaluation.py  
 ├── tests/                         # модульные тесты (pytest)
 │   ├── test_data_preparation.py
 │   ├── test_evaluation.py
@@ -137,14 +137,14 @@ retail-recommendations/
 ├── .dockerignore
 ├── .gitattributes                 # нормализация переносов строк (LF)
 ├── .gitignore
-├── .pre-commit-config.yaml        
+├── .pre-commit-config.yaml  
 ├── CODE_OF_CONDUCT.md
 ├── CONTRIBUTING.md
 ├── Dockerfile                     # multi-stage build
 ├── docker-compose.yml
 ├── LICENSE                        # MIT
-├── Makefile                      
-├── pyproject.toml                 
+├── Makefile  
+├── pyproject.toml  
 └── README.md
 ```
 
@@ -203,5 +203,3 @@ GET  /docs        # Swagger UI
 ---
 
 **Автор:** Natalia Smirnova · **Лицензия:** MIT · **Дата:** 2026-12-21
-
-

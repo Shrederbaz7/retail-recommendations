@@ -1,4 +1,4 @@
-﻿"""Генерация графика сравнения моделей для README."""
+"""Генерация графика сравнения моделей для README."""
 
 from pathlib import Path
 
@@ -14,7 +14,7 @@ colors = ["#6c757d", "#28a745"]
 fig, ax = plt.subplots(figsize=(8, 5))
 bars = ax.bar(models, precision, color=colors, width=0.5, edgecolor="black", linewidth=0.8)
 
-for bar, value in zip(bars, precision):
+for bar, value in zip(bars, precision, strict=True):
     ax.text(
         bar.get_x() + bar.get_width() / 2,
         bar.get_height() + 0.0001,
