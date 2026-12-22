@@ -1,80 +1,222 @@
-"""Модуль моделирования: Baseline и Item-Item CF (этап CRISP-DM)."""
+"""Модели рекомендаций на разреженных матрицах (этап CRISP-DM)."""
+
+from __future__ import annotations
 
 import logging
-from typing import cast
+from dataclasses import dataclass
 
 import numpy as np
 import pandas as pd
-from scipy.sparse import csr_matrix
-from sklearn.metrics.pairwise import cosine_similarity
+from scipy.sparse import coo_matrix, csr_matrix
+from sklearn.preprocessing import normalize
 
-logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
+
+TOPK_ITEM_NEIGHBORS = 100
+TOPK_USER_NEIGHBORS = 50
+SIM_BLOCK_ROWS = 512
+PURCHASE_ACTION = "transaction"
+
+
+@dataclass
+class InteractionData:
+    """Разреженная матрица взаимодействий и словари индексов."""
+
+    matrix: csr_matrix
+    user_ids: np.ndarray
+    item_ids: np.ndarray
+    user_index: dict[int, int]
+    item_index: dict[int, int]
+
+
+def build_interaction_data(df: pd.DataFrame) -> InteractionData:
+    """Собирает матрицу пользователь-товар из весов событий."""
+    user_ids = np.sort(df["user_id"].unique()).astype(np.int64)
+    item_ids = np.sort(df["item_id"].unique()).astype(np.int64)
+    user_index = {int(u): i for i, u in enumerate(user_ids)}
+    item_index = {int(v): i for i, v in enumerate(item_ids)}
+
+    rows = np.searchsorted(user_ids, df["user_id"].to_numpy())
+    cols = np.searchsorted(item_ids, df["item_id"].to_numpy())
+    values = df["weight"].to_numpy(dtype=np.float32)
+
+    matrix = coo_matrix(
+        (values, (rows, cols)),
+        shape=(len(user_ids), len(item_ids)),
+        dtype=np.float32,
+    ).tocsr()
+    matrix.sum_duplicates()
+
+    logger.info(
+        "Матрица %s, ненулевых %d, плотность %.5f%%",
+        matrix.shape,
+        matrix.nnz,
+        100.0 * matrix.nnz / (matrix.shape[0] * matrix.shape[1]),
+    )
+    return InteractionData(matrix, user_ids, item_ids, user_index, item_index)
+
+
+def topk_similarity(
+    x: csr_matrix,
+    k: int,
+    block_rows: int = SIM_BLOCK_ROWS,
+) -> csr_matrix:
+    """
+    Косинусное сходство с сохранением только k сильнейших соседей.
+
+    Блочный расчёт: полная плотная матрица для 36k товаров заняла бы
+    более 5 ГБ, поэтому произведение считается полосами по block_rows.
+    """
+    n = x.shape[0]
+    if n < 2:
+        return csr_matrix((n, n), dtype=np.float32)
+
+    xn = normalize(x.astype(np.float32), axis=1)
+    xt = xn.T.tocsr()
+    kk = min(k, n - 1)
+
+    rows_all: list[np.ndarray] = []
+    cols_all: list[np.ndarray] = []
+    vals_all: list[np.ndarray] = []
+
+    for start in range(0, n, block_rows):
+        stop = min(start + block_rows, n)
+        dense = (xn[start:stop] @ xt).toarray()
+        dense[np.arange(stop - start), np.arange(start, stop)] = 0.0
+
+        idx = np.argpartition(-dense, kk - 1, axis=1)[:, :kk]
+        vals = np.take_along_axis(dense, idx, axis=1)
+        mask = vals > 0.0
+
+        rows_all.append(np.repeat(np.arange(start, stop), kk)[mask.ravel()])
+        cols_all.append(idx.ravel()[mask.ravel()])
+        vals_all.append(vals.ravel()[mask.ravel()])
+        del dense
+
+    sim = coo_matrix(
+        (
+            np.concatenate(vals_all),
+            (np.concatenate(rows_all), np.concatenate(cols_all)),
+        ),
+        shape=(n, n),
+        dtype=np.float32,
+    ).tocsr()
+    logger.info("Сходство %s, ненулевых %d", sim.shape, sim.nnz)
+    return sim
+
+
+def _top_k_items(
+    scores: np.ndarray,
+    seen: np.ndarray,
+    k: int,
+    item_ids: np.ndarray,
+) -> list[int]:
+    """Возвращает k товаров с наибольшим скором, исключая просмотренные."""
+    scores = scores.copy()
+    scores[seen] = -np.inf
+    positive = int(np.isfinite(scores).sum())
+    if positive == 0:
+        return []
+    take = min(k, positive)
+    idx = np.argpartition(-scores, take - 1)[:take]
+    idx = idx[np.argsort(-scores[idx])]
+    return [int(item_ids[i]) for i in idx]
 
 
 class RecommendationBaseline:
-    """Базовая модель рекомендаций по популярности товаров."""
+    """Популярность по покупкам: одинаковая выдача для всех."""
 
     def __init__(self) -> None:
-        self.top_items: list[int] = []
+        self.ranked_items: np.ndarray | None = None
 
-    def fit_popularity_model(self, train_df: pd.DataFrame) -> None:
-        """Ранжирование товаров по количеству покупок в обучающей выборке."""
-        purchase_df = train_df[train_df["action_type"] == "purchase"]
-        item_counts = purchase_df["product_id"].value_counts().reset_index()
-        item_counts.columns = ["product_id", "popularity_score"]
-        self.top_items = cast(list[int], item_counts["product_id"].tolist())
+    def fit(self, df: pd.DataFrame) -> RecommendationBaseline:
+        purchases = df[df["action"].astype(str) == PURCHASE_ACTION]
+        counts = purchases.groupby("item_id").size().sort_values(ascending=False)
+        self.ranked_items = counts.index.to_numpy(dtype=np.int64)
+        logger.info("Baseline: %d товаров с покупками", len(self.ranked_items))
+        return self
+
+    def recommend(
+        self,
+        user_id: int,
+        k: int = 10,
+        exclude: set[int] | None = None,
+    ) -> list[int]:
+        if self.ranked_items is None:
+            raise RuntimeError("Модель не обучена: вызовите fit()")
+        blocked = exclude or set()
+        out = [int(i) for i in self.ranked_items if int(i) not in blocked]
+        return out[:k]
 
 
-class ItemItemCF:
-    """Предметно-предметная коллаборативная фильтрация."""
+class _SparseCF:
+    """Общая логика хранения данных и проверки обученности."""
 
-    def __init__(self) -> None:
-        self.item_similarity: np.ndarray | None = None
-        self.user_item_matrix: pd.DataFrame | None = None
-        self.item_mapping: dict[int, int] = {}
-        self.reverse_item_mapping: dict[int, int] = {}
+    def __init__(self, neighbors: int, block_rows: int = SIM_BLOCK_ROWS) -> None:
+        self.neighbors = neighbors
+        self.block_rows = block_rows
+        self.data: InteractionData | None = None
+        self.sim: csr_matrix | None = None
 
-    def build_matrix(self, df: pd.DataFrame) -> None:
-        """Построение взвешенной матрицы взаимодействий и расчет косинусного сходства."""
-        weights = {"view": 1, "cart": 2, "purchase": 5}
-        df = df.copy()
-        df["weight"] = df["action_type"].map(weights).fillna(1)
-        pivot = df.groupby(["user_id", "product_id"])["weight"].sum().reset_index()
-        self.user_item_matrix = pivot.pivot(
-            index="user_id", columns="product_id", values="weight"
-        ).fillna(0)
-        self.item_mapping = {i: int(col) for i, col in enumerate(self.user_item_matrix.columns)}
-        self.reverse_item_mapping = {int(col): i for i, col in self.item_mapping.items()}
-        sparse_matrix = csr_matrix(self.user_item_matrix.values)
-        self.item_similarity = cosine_similarity(sparse_matrix.T)
+    def _ready(self) -> tuple[InteractionData, csr_matrix]:
+        if self.data is None or self.sim is None:
+            raise RuntimeError("Модель не обучена: вызовите fit()")
+        return self.data, self.sim
 
-    def recommend(self, user_id: int, train_df: pd.DataFrame, k: int = 10) -> list[int]:
-        """Генерация топ-K рекомендаций для конкретного пользователя."""
-        if self.user_item_matrix is None or user_id not in self.user_item_matrix.index:
-            return self._get_popular_items(train_df, k)
 
-        user_vector = self.user_item_matrix.loc[user_id].values
-        user_items = set(self.user_item_matrix.columns[user_vector > 0])
+class ItemItemCF(_SparseCF):
+    """Коллаборативная фильтрация по сходству товаров."""
 
-        # Явное приведение типа для устранения ошибки mypy об отсутствии stubs у sklearn/scipy
-        similarity_matrix = cast(np.ndarray, self.item_similarity)
-        scores = user_vector @ similarity_matrix
-        recommended_indices = np.argsort(scores)[::-1]
+    def __init__(
+        self,
+        neighbors: int = TOPK_ITEM_NEIGHBORS,
+        block_rows: int = SIM_BLOCK_ROWS,
+    ) -> None:
+        super().__init__(neighbors, block_rows)
 
-        recommendations: list[int] = []
-        for idx in recommended_indices:
-            item_id = self.item_mapping[int(idx)]
-            if item_id not in user_items:
-                recommendations.append(item_id)
-                if len(recommendations) >= k:
-                    break
-
-        return recommendations if recommendations else self._get_popular_items(train_df, k)
-
-    def _get_popular_items(self, df: pd.DataFrame, k: int) -> list[int]:
-        """Fallback: топ-K популярных товаров."""
-        return cast(
-            list[int],
-            df[df["action_type"] == "purchase"]["product_id"].value_counts().index[:k].tolist(),
+    def fit(self, df: pd.DataFrame) -> ItemItemCF:
+        self.data = build_interaction_data(df)
+        self.sim = topk_similarity(
+            self.data.matrix.T.tocsr(),
+            self.neighbors,
+            self.block_rows,
         )
+        return self
+
+    def recommend(self, user_id: int, k: int = 10) -> list[int]:
+        data, sim = self._ready()
+        idx = data.user_index.get(int(user_id))
+        if idx is None:
+            return []
+        row = data.matrix[idx]
+        scores = (row @ sim).toarray().ravel()
+        return _top_k_items(scores, row.indices, k, data.item_ids)
+
+
+class UserUserCF(_SparseCF):
+    """Коллаборативная фильтрация по сходству пользователей."""
+
+    def __init__(
+        self,
+        neighbors: int = TOPK_USER_NEIGHBORS,
+        block_rows: int = SIM_BLOCK_ROWS,
+    ) -> None:
+        super().__init__(neighbors, block_rows)
+
+    def fit(self, df: pd.DataFrame) -> UserUserCF:
+        self.data = build_interaction_data(df)
+        self.sim = topk_similarity(
+            self.data.matrix,
+            self.neighbors,
+            self.block_rows,
+        )
+        return self
+
+    def recommend(self, user_id: int, k: int = 10) -> list[int]:
+        data, sim = self._ready()
+        idx = data.user_index.get(int(user_id))
+        if idx is None:
+            return []
+        row = data.matrix[idx]
+        scores = (sim[idx] @ data.matrix).toarray().ravel()
+        return _top_k_items(scores, row.indices, k, data.item_ids)

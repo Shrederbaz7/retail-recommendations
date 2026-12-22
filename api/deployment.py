@@ -1,89 +1,122 @@
-"""API-сервис для отдачи рекомендаций."""
+"""HTTP-слой рекомендательного сервиса (этап CRISP-DM)."""
+
+from __future__ import annotations
 
 import logging
+from contextlib import asynccontextmanager
+from typing import Annotated
 
-import pandas as pd
-from fastapi import FastAPI, HTTPException
-from pydantic import BaseModel, Field
+from fastapi import FastAPI, Query
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel
 
-from retail_recs import DataPreparator, ItemItemCF
+from retail_recs.service import load_state, popular_items, recommend_items
 
-logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
+
+DEFAULT_LIMIT = 10
+MAX_LIMIT = 100
+MIN_LIMIT = 1
+MIN_OFFSET = 0
+
+
+class AppState:
+    """Хранилище загруженной модели, доступное через request.app.state."""
+
+    def __init__(self) -> None:
+        self.model_state = None
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    """Загружает модель один раз при старте приложения."""
+    app.state.model = load_state()
+    logger.info("Модель загружена в приложение")
+    yield
+    logger.info("Приложение остановлено")
+
 
 app = FastAPI(
     title="Retail Recommendation API",
     version="1.0.0",
-    description="Item-Item Collaborative Filtering поверх синтетических транзакций.",
+    description="Item-Item Collaborative Filtering на Retail Rocket",
+    lifespan=lifespan,
 )
 
-_model: ItemItemCF | None = None
-_train_df: pd.DataFrame | None = None
 
-
-class RecommendationRequest(BaseModel):
-    """Модель запроса на получение рекомендаций."""
-
-    user_id: int = Field(..., ge=0, description="Идентификатор покупателя")
-    k: int = Field(10, ge=1, le=50, description="Длина выдачи")
-
-
-class RecommendationResponse(BaseModel):
-    """Модель ответа API с рекомендациями."""
-
-    user_id: int
-    recommended_items: list[int]
+class HealthResponse(BaseModel):
     status: str
+    service: str
 
 
-def get_model() -> tuple[ItemItemCF, pd.DataFrame]:
-    """Ленивая инициализация: модель строится при первом обращении к API."""
-    global _model, _train_df
-    model = _model
-    train_df = _train_df
-    if model is None or train_df is None:
-        logger.info("Инициализация модели рекомендаций")
-        preparator = DataPreparator()
-        preparator.load_data()
-        preparator.handle_missing_values()
-        df = preparator.format_data_types()
-        model = ItemItemCF()
-        model.build_matrix(df)
-        train_df = df
-        _model = model
-        _train_df = df
-        logger.info("Модель готова: %d товаров", len(model.item_mapping))
-    return model, train_df
+class RecommendResponse(BaseModel):
+    user_id: int
+    items: list[int]
+    is_fallback: bool
+    total: int
 
 
-@app.get("/")
-def root() -> dict[str, str]:
-    """Краткая информация о сервисе."""
-    return {
-        "service": "recommendation_api",
-        "docs": "/docs",
-        "health": "/health",
-    }
+class PopularResponse(BaseModel):
+    items: list[int]
+    total: int
 
 
-@app.get("/health")
-def health_check() -> dict[str, str]:
-    """Эндпоинт для проверки работоспособности сервиса."""
-    return {"status": "healthy", "service": "recommendation_api"}
+@app.get("/health", response_model=HealthResponse, tags=["service"])
+def health() -> HealthResponse:
+    """Проверка работоспособности сервиса."""
+    return HealthResponse(status="healthy", service="recommendation_api")
 
 
-@app.post("/recommend", response_model=RecommendationResponse)
-def get_recommendations(req: RecommendationRequest) -> RecommendationResponse:
-    """Генерация топ-K рекомендаций методом Item-Item CF."""
-    try:
-        model, train_df = get_model()
-        items = model.recommend(req.user_id, train_df, k=req.k)
-        logger.info("Выдача для %s: %d позиций", req.user_id, len(items))
-        return RecommendationResponse(
-            user_id=req.user_id,
-            recommended_items=items,
-            status="success",
-        )
-    except Exception as e:
-        logger.error("Ошибка генерации рекомендаций: %s", e)
-        raise HTTPException(status_code=500, detail="Internal server error") from e
+@app.get(
+    "/api/v1/recommend",
+    response_model=RecommendResponse,
+    tags=["recommendations"],
+)
+def recommend(
+    user_id: Annotated[int, Query(ge=0, description="Идентификатор пользователя")],
+    limit: Annotated[int, Query(ge=MIN_LIMIT, le=MAX_LIMIT)] = DEFAULT_LIMIT,
+    offset: Annotated[int, Query(ge=MIN_OFFSET)] = MIN_OFFSET,
+) -> RecommendResponse:
+    """
+    Персональные рекомендации для пользователя.
+
+    Если персональных сигналов недостаточно, выдача добивается
+    глобальным топом, а поле is_fallback становится True.
+    """
+    state = app.state.model
+    items, is_fallback = recommend_items(state, user_id, limit, offset)
+    return RecommendResponse(
+        user_id=user_id,
+        items=items,
+        is_fallback=is_fallback,
+        total=len(items),
+    )
+
+
+@app.get(
+    "/api/v1/popular",
+    response_model=PopularResponse,
+    tags=["recommendations"],
+)
+def popular(
+    limit: Annotated[int, Query(ge=MIN_LIMIT, le=MAX_LIMIT)] = DEFAULT_LIMIT,
+    offset: Annotated[int, Query(ge=MIN_OFFSET)] = MIN_OFFSET,
+) -> PopularResponse:
+    """Глобальный топ товаров по покупкам."""
+    state = app.state.model
+    items = popular_items(state, limit, offset)
+    return PopularResponse(items=items, total=len(items))
+
+
+@app.exception_handler(ValueError)
+def handle_value_error(request, exc: ValueError):
+    return JSONResponse(status_code=422, content={"detail": str(exc)})
+
+
+@app.exception_handler(RuntimeError)
+def handle_runtime_error(request, exc: RuntimeError):
+    logger.error("Внутренняя ошибка сервиса: %s", exc)
+    return JSONResponse(
+        status_code=500,
+        content={"detail": "Internal server error"},
+    )

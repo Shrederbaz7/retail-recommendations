@@ -31,3 +31,4 @@ eda_report.json
 .DS_Store
 Thumbs.db
 desktop.ini
+artifacts/

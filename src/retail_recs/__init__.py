@@ -1,15 +1,13 @@
-"""Retail Recommendation System - CRISP-DM Pipeline."""
+"""Публичный интерфейс пакета retail_recs."""
 
-__version__ = "0.1.0"
-__author__ = "Elena Pchelnikova"
-
-from .data_preparation import DataPreparator
-from .evaluation import SolutionEvaluator
-from .modeling import ItemItemCF, RecommendationBaseline
+from retail_recs.data_preparation import DataPreparator
+from retail_recs.evaluation import SolutionEvaluator
+from retail_recs.modeling import ItemItemCF, RecommendationBaseline, UserUserCF
 
 __all__ = [
     "DataPreparator",
     "ItemItemCF",
     "RecommendationBaseline",
     "SolutionEvaluator",
+    "UserUserCF",
 ]
