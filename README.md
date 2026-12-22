@@ -1,6 +1,6 @@
 ﻿# Retail Recommendation System (CRISP-DM)
 
-![Python](https://img.shields.io/badge/python-3.10%20|%203.11-blue.svg)
+![Python](https://img.shields.io/badge/python-3.11%20|%203.12-blue.svg)
 ![License](https://img.shields.io/badge/License-MIT-yellow.svg)
 ![Code style](https://img.shields.io/badge/code%20style-black-000000.svg)
 ![Ruff](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json)
@@ -87,6 +87,12 @@ graph TD
 ![Swagger UI](docs/images/swagger_ui.jpg)
 
 *Автоматически сгенерированная документация FastAPI (OpenAPI 3.0). Доступна по адресу `/docs`.*
+
+### Статус CI/CD
+
+![GitHub Actions](docs/images/github_actions.jpg)
+
+*Пайплайн запускается при каждом push в main на матрице Python 3.10 и 3.11. Блок-гейт: покрытие тестами ниже 60% блокирует слияние.*
 
 
 ## Живое демо
@@ -195,7 +201,7 @@ GET  /docs        # Swagger UI
 | black | форматирование | 8/8 файлов |
 | mypy | статическая типизация (`disallow_untyped_defs`) | 5/5 файлов |
 | pytest | модульные тесты + покрытие | 8/8, покрытие 66% |
-| GitHub Actions | матрица Python 3.10 + 3.11 | блок-гейт при покрытии < 60% |
+| GitHub Actions | матрица Python 3.11 + 3.12 | блок-гейт при покрытии < 60% |
 | pre-commit | проверки перед каждым коммитом | trailing whitespace, YAML, large files |
 
 Все проверки запускаются локально через `make lint` и `make test`, а также автоматически в CI при каждом push и pull request.
