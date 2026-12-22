@@ -7,7 +7,7 @@ name = "retail-recommendations"
 version = "0.1.0"
 description = "Retail Recommendation System using CRISP-DM methodology"
 readme = "README.md"
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 license = "MIT"
 authors = [
     {name = "Smirnova Natalia", email = "wherecallaliliesgrow@gmail.com"}
