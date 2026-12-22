@@ -13,9 +13,11 @@ env/
 .coverage
 .coverage.*
 htmlcov/
-data/
+data/*
+!data/events.parquet
+!data/items.parquet
+!data/category_tree.parquet
 *.csv
-*.parquet
 *.pkl
 *.joblib
 *.json
