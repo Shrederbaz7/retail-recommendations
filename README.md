@@ -1,4 +1,4 @@
-﻿# Retail Recommendation System (CRISP-DM)
+# Retail Recommendation System (CRISP-DM)
 
 ![Python](https://img.shields.io/badge/python-3.11%20|%203.12-blue.svg)
 ![License](https://img.shields.io/badge/License-MIT-yellow.svg)
@@ -209,3 +209,9 @@ GET  /docs        # Swagger UI
 ---
 
 **Автор:** Natalia Smirnova · **Лицензия:** MIT · **Дата:** 2026-12-21
+
+## Data Governance
+
+Полный анализ управления данными: источники, процесс получения, риски по этапам CRISP-DM, объёмы и затраты на хранение.
+
+📄 [docs/data_governance.md](docs/data_governance.md)
