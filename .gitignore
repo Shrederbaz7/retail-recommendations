@@ -32,3 +32,5 @@ eda_report.json
 Thumbs.db
 desktop.ini
 artifacts/
+# Kaggle analysis notebooks (not project code)
+kaggle_cell_*.py
