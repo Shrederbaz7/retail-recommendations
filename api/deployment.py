@@ -3,10 +3,11 @@
 from __future__ import annotations
 
 import logging
+from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from typing import Annotated
 
-from fastapi import FastAPI, Query
+from fastapi import FastAPI, Query, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
@@ -28,7 +29,7 @@ class AppState:
 
 
 @asynccontextmanager
-async def lifespan(app: FastAPI):
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     """Загружает модель один раз при старте приложения."""
     app.state.model = load_state()
     logger.info("Модель загружена в приложение")
@@ -109,12 +110,12 @@ def popular(
 
 
 @app.exception_handler(ValueError)
-def handle_value_error(request, exc: ValueError):
+def handle_value_error(request: Request, exc: ValueError) -> JSONResponse:
     return JSONResponse(status_code=422, content={"detail": str(exc)})
 
 
 @app.exception_handler(RuntimeError)
-def handle_runtime_error(request, exc: RuntimeError):
+def handle_runtime_error(request: Request, exc: RuntimeError) -> JSONResponse:
     logger.error("Внутренняя ошибка сервиса: %s", exc)
     return JSONResponse(
         status_code=500,
