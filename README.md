@@ -235,3 +235,12 @@ Bake-off из семи рекомендательных моделей на ед
 /api/v1/popular — precision-оптимальный ранжир. /api/v1/recommend — персонализация для diversity и UX с задокументированным компромиссом.
 
 Полный отчёт: [docs/experiments.md](docs/experiments.md)
+
+## EDA
+
+![Распределение действий](docs/img/eda_actions.png)
+![Событий в день](docs/img/eda_daily.png)
+![Активность пользователей](docs/img/eda_user_activity.png)
+![Воронка](docs/img/eda_funnel.png)
+
+Ключевые факты: 781 523 события за май–сентябрь 2015; действия view 719 558 / addtocart 44 255 / transaction 17 710; конверсия пары view→transaction ≈ 2.7%, addtocart→transaction ≈ 29.5%. Распределение активности тяжелохвостое (log-шкала), что типично для ритейла и объясняет силу popularity baseline.
