@@ -44,7 +44,7 @@ def calculate_precision_at_k(
         return 0.0
 
     precisions = []
-    for rec, rel in zip(recommended, relevant):
+    for rec, rel in zip(recommended, relevant, strict=True):
         rec_k = rec[:k]
         if not rec_k:
             continue
@@ -69,7 +69,7 @@ def calculate_recall_at_k(
         return 0.0
 
     recalls = []
-    for rec, rel in zip(recommended, relevant):
+    for rec, rel in zip(recommended, relevant, strict=True):
         rec_k = rec[:k]
         if not rel:
             continue
@@ -182,7 +182,9 @@ class SolutionEvaluator:
         # Welch's t-test: считаем Precision@K для каждого пользователя отдельно
         model_scores = []
         baseline_scores = []
-        for rec_m, rec_b, rel in zip(model_recommended, baseline_recommended, relevant):
+        for rec_m, rec_b, rel in zip(
+            model_recommended, baseline_recommended, relevant, strict=True
+        ):
             rec_m_k = rec_m[: self.k]
             rec_b_k = rec_b[: self.k]
             if not rel:
