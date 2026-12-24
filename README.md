@@ -1,153 +1,146 @@
 # Retail Recommendation System (CRISP-DM)
 
-![Python](https://img.shields.io/badge/python-3.11%20|%203.12-blue.svg)
-![License](https://img.shields.io/badge/License-MIT-yellow.svg)
-![Code style](https://img.shields.io/badge/code%20style-black-000000.svg)
-![Ruff](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json)
-![CI](https://github.com/Shrederbaz7/retail-recommendations/actions/workflows/ci.yml/badge.svg)
-[![Live Demo](https://img.shields.io/badge/demo-live-00E5FF?style=flat&logo=googlechrome&logoColor=white)](https://shrederbaz7.github.io/retail-recommendations/)
+> **Живое демо:** [shrederbaz7.github.io/retail-recommendations](https://shrederbaz7.github.io/retail-recommendations/)
+> Тёмная браузерная консоль: hero с числом Precision@10, bar-chart bake-off из 7 моделей, живой Item-Item CF с пересчётом в браузере, API-секция с curl-командами, drawer методологии.
 
-> **Живое демо: [shrederbaz7.github.io/retail-recommendations](https://shrederbaz7.github.io/retail-recommendations/)**
-> Интерактивная браузерная консоль движка. Работает без установки и без сборки: выбор покупателя, настройка весов взаимодействий, матрица сходства товаров, каталог с CRUD и метрики в реальном времени. Реализация логики `modeling.py` на чистом JavaScript.
-
-Персонализированная рекомендательная система для ритейла по методологии CRISP-DM (Cross Industry Standard Process for Data Mining, межотраслевой стандартный процесс для исследования данных). Полный цикл ML-продукта: от бизнес-анализа до контейнеризированного API (Application Programming Interface, программный интерфейс приложения) с CI/CD (Continuous Integration / Continuous Delivery, непрерывная интеграция и доставка).
+Персонализированная рекомендательная система для ритейла по методологии CRISP-DM. Полный цикл ML-продукта: от бизнес-анализа до контейнеризированного FastAPI с CI/CD. На реальных данных Retail Rocket (781 523 события, k-core 5).
 
 ## Оглавление
-1. [Бизнес-контекст](#бизнес-контекст)
-2. [Архитектура](#архитектура)
-3. [Стек](#стек)
-4. [Результаты](#результаты)
-5. [Живое демо](#живое-демо)
+
+1. [Ключевые факты](#ключевые-факты)
+2. [Бизнес-контекст](#бизнес-контекст)
+3. [Архитектура](#архитектура)
+4. [Стек](#стек)
+5. [Результаты bake-off](#результаты-bake-off)
 6. [Структура проекта](#структура-проекта)
 7. [Запуск](#запуск)
 8. [Качество кода](#качество-кода)
+9. [Документация](#документация)
+
+## Ключевые факты
+
+| Показатель | Значение |
+|---|---|
+| Событий | 781 523 |
+| Пользователей | 65 969 |
+| Товаров | 36 065 |
+| Покупок в train | 9 966 |
+| Плотность матрицы | 0.01725% |
+| Cold-start | 74.3% |
+| Eval-пользователей | 4 269 (seed 42) |
+| Методов в bake-off | 7 |
+| Победитель | Popularity (Precision@10 = 0.004123) |
+| Тестов | 53 passed |
+| Покрытие кода | 91% |
 
 ## Бизнес-контекст
 
 | Параметр | Значение |
 |---|---|
 | Задача | Рост конверсии воронки и среднего чека через персональные рекомендации |
-| Целевая метрика ML | Precision@10 (точность на 10 позициях) |
-| Целевые KPI (Key Performance Indicator, ключевой показатель эффективности) | конверсия +15%, средний чек +10%, повторные покупки +20% |
+| Целевая метрика ML | Precision@10 на отложенных покупках |
+| Целевые KPI | конверсия +15%, средний чек +10%, повторные покупки +20% |
 | Команда | 1 Data Analyst, 1 ML Engineer, 1 Backend Developer |
 
 ## Архитектура
 
-Пайплайн строго следует 6 этапам CRISP-DM:
+Пайплайн следует 6 этапам CRISP-DM:
 
-
-graph TD
-    A[1. Бизнес-анализ<br/>KPI, воронка] --> B[2. Анализ данных<br/>EDA, качество]
-    B --> C[3. Подготовка<br/>Импутация, IQR, признаки]
-    C --> D[4. Моделирование<br/>Item-Item CF]
-    D --> E[5. Оценка<br/>Welch t-test, lift]
-    E --> F[6. Внедрение<br/>FastAPI + Docker]
-    F --> G[Витрина<br/>браузерная консоль]
-    G -.->|Мониторинг и обратная связь| A
-
-
+```
+1. Бизнес-анализ (KPI, воронка)
+   ↓
+2. Анализ данных (EDA, качество, temporal-паттерны)
+   ↓
+3. Подготовка (k-core, временной сплит 80/20, импутация)
+   ↓
+4. Моделирование (7 методов: popularity, RRF, CF, SVD, debiased)
+   ↓
+5. Оценка (Precision@10, lift, win-rate, Welch t-test)
+   ↓
+6. Внедрение (FastAPI + Docker + GitHub Actions)
+   ↓
+Витрина: браузерная консоль на GitHub Pages
+```
 
 ## Стек
 
 | Слой | Инструменты |
 |---|---|
-| Данные | pandas, numpy, scipy |
+| Данные | pandas, numpy, scipy, pyarrow |
 | ML | scikit-learn (cosine similarity, CSR-матрицы) |
 | API | FastAPI, Uvicorn, Pydantic |
-| Качество | ruff, black, mypy, pytest, pre-commit |
+| Качество | ruff, black, mypy strict, pytest-cov, pre-commit |
 | Инфраструктура | Docker, Docker Compose, GitHub Actions, Make |
-| Витрина | Vanilla JS, SVG-графики, GitHub Pages (без зависимостей и сборки) |
+| Витрина | Vanilla JS, GitHub Pages (без зависимостей и сборки) |
 
-## Результаты
+## Результаты bake-off
 
-### Количественные метрики
+Временной сплит 80/20 внутри каждого пользователя. Метрики считаются на отложенных покупках, без утечки данных. Пре-регистрированный допуск: lift > 0 и win-rate > 0.5 против popularity baseline.
 
-| Метрика | Baseline | Item-Item CF | Lift |
-|---|---|---|---|
-| Precision@10 | 0.0022 | 0.0035 | **+59.09%** |
-| p-value (Welch's t-test) | — | < 0.05 | Значимо |
-| Покрытие тестами | — | 66% | — |
-
-Временной сплит 80/20 внутри каждого покупателя. Метрики считаются на отложенных покупках, без утечки данных (data leakage).
-
-### Визуальное сравнение моделей
-
-
-*Абсолютные значения занижены из-за синтетических данных. Относительный прирост (Lift) подтверждает эффективность алгоритма.*
-
-### Браузерная консоль
-
-
-*Пульт параметров справа применяется мгновенно. Матрица сходства и метрики пересчитываются на отложенной выборке. Открыть — [живое демо](https://shrederbaz7.github.io/retail-recommendations/).*
-
-### Интерфейс API
-
-
-*Автоматически сгенерированная документация FastAPI (OpenAPI 3.0). Доступна по адресу `/docs`.*
-
-### Статус CI/CD
-
-
-*Пайплайн запускается при каждом push в main на матрице Python 3.10 и 3.11. Блок-гейт: покрытие тестами ниже 60% блокирует слияние.*
-
-
-## Живое демо
-
-Консоль — один самодостаточный HTML-файл (`docs/index.html`), опубликованный через GitHub Pages. Что в ней можно сделать:
-
-- **Выбрать покупателя** из 64 профилей с разными сегментами и категорийными предпочтениями.
-- **Настроить движок на пульте**: top-K, число соседей, веса просмотра / корзины / покупки, мера сходства (косинус, Жаккар, условная вероятность), примесь популярности, стратегия холодного старта, разнообразие категорий.
-- **Увидеть объяснение каждой рекомендации** — какие покупки пользователя породили этот товар.
-- **Работать с каталогом**: поиск, фильтр по категории, сортировка, создание и редактирование товара, массовое удаление с отменой, перетаскивание приоритета, сохраняемые виды.
-- **Проверить метрики**: Precision@10, lift, покрытие каталога, воронка действий, выручка по категориям — всё пересчитывается при изменении параметров.
-
-### Режимы работы консоли
-
-| Где открыта | Локальный движок | Живой API (`localhost:8000`) |
+| Метод | Precision@10 | Lift vs baseline |
 |---|---|---|
-| GitHub Pages (HTTPS) | работает полностью | блокируется браузером (mixed content) |
-| `http://localhost:5500` | работает полностью | работает при поднятом Docker |
-| Файл `file://` | работает полностью | буфер обмена недоступен |
+| **popularity (baseline)** | **0.004123** | **—** |
+| rrf (session + pop) | 0.003350 | −19% |
+| co-purchase + fallback | 0.003092 | −25% |
+| session item2item | 0.001476 | −64% |
+| косинусный Item-Item CF | 0.000609 | −85% |
+| латентные факторы (SVD) | 0.000586 | −86% |
+| co-purchase CF | 0.000445 | −89% |
+| debiased CF | 0.000211 | −95% |
 
-Ограничение вызвано политикой браузера: защищённая HTTPS-страница не может обращаться к незащищённому HTTP-эндпоинту. Для проверки живого API открывайте консоль локально.
+**Вывод:** ни один персонализированный метод не прошёл допуск. Popularity — precision-оптимум на этом датасете. Причины: 9 966 покупок в train, cold-start 74.3%, плотность 0.01725%. Консоль показывает оба ранжира и честно помечает, где персонализация уступает.
+
+Формулы, веса воронки, временные паттерны и структурные ограничения — в drawer методологии на сайте и в `docs/metrics_methodology.md`.
 
 ## Структура проекта
 
 ```text
 retail-recommendations/
-├── .github/workflows/ci.yml  
+├── .github/workflows/ci.yml          # матрица Python 3.11 + 3.12
 ├── api/
 │   ├── __init__.py
-│   └── deployment.py  
-├── docs/  
-│   ├── index.html  
-│   ├── generate_charts.py  
-│   ├── .nojekyll  
-│   └── images/  
-├── notebooks/
-│   └── demo_pipeline.ipynb  
-├── src/retail_recs/  
+│   └── deployment.py                 # FastAPI /api/v1
+├── docs/
+│   ├── .nojekyll
+│   ├── demo_data.json                # 500 товаров, 200 пользователей, соседи
+│   ├── data_governance.md            # CRISP-DM риски, объёмы, затраты
+│   ├── experiments.md                # bake-off + temporal статистика
+│   ├── index.html                    # консоль (тёмная, Pages)
+│   ├── metrics_methodology.md        # формулы, веса, ограничения
+│   └── img/
+│       ├── eda_actions.png
+│       ├── eda_daily.png
+│       ├── eda_funnel.png
+│       ├── eda_user_activity.png
+│       └── temporal_time_to_purchase.png
+├── src/retail_recs/
 │   ├── __init__.py
-│   ├── config.py                  # настройки через pydantic-settings
-│   ├── data_preparation.py  
-│   ├── modeling.py                # Baseline + Item-Item CF
-│   └── evaluation.py  
-├── tests/                         # модульные тесты (pytest)
+│   ├── config.py                     # настройки через pydantic-settings
+│   ├── data_preparation.py           # k-core, фильтрация
+│   ├── evaluation.py                 # Precision@10, lift, win-rate
+│   ├── modeling.py                   # 7 методов рекомендаций
+│   ├── service.py                    # Item-Item CF сервис
+│   ├── splitting.py                  # временной сплит 80/20
+│   └── train.py                      # обучение и сохранение модели
+├── tests/                            # 53 теста, 91% покрытие
+│   ├── test_config.py
 │   ├── test_data_preparation.py
 │   ├── test_evaluation.py
-│   └── test_modeling.py
+│   ├── test_modeling.py
+│   ├── test_service.py
+│   └── test_splitting.py
 ├── .dockerignore
-├── .gitattributes                 # нормализация переносов строк (LF)
+├── .env.example
+├── .gitattributes                    # нормализация переносов строк (LF)
 ├── .gitignore
-├── .pre-commit-config.yaml  
-├── CODE_OF_CONDUCT.md
-├── CONTRIBUTING.md
-├── Dockerfile                     # multi-stage build
+├── .pre-commit-config.yaml
+├── CHANGELOG.md
+├── Dockerfile                        # multi-stage build
+├── LICENSE                           # MIT
+├── Makefile
+├── README.md
 ├── docker-compose.yml
-├── LICENSE                        # MIT
-├── Makefile  
-├── pyproject.toml  
-└── README.md
+└── pyproject.toml
 ```
 
 ## Запуск
@@ -157,36 +150,36 @@ retail-recommendations/
 ```bash
 git clone https://github.com/Shrederbaz7/retail-recommendations.git
 cd retail-recommendations
-make install   # pip install -e ".[dev]"
-make test      # pytest + coverage
-make lint      # ruff + mypy
-make run       # uvicorn api.deployment:app --reload
+make install      # pip install -e ".[dev]"
+make test         # pytest + coverage (53 теста, 91%)
+make lint         # ruff + black + mypy
+make run          # uvicorn api.deployment:app --reload
 ```
 
-API будет доступен на `http://127.0.0.1:8000/docs`.
+API на `http://127.0.0.1:8000/docs`.
 
 ### Docker (продакшен)
 
 ```bash
 docker-compose up --build -d
-curl http://localhost:8000/health
-# {"status":"healthy","service":"recommendation_api"}
+curl http://localhost:8000/api/v1/health
 docker-compose down
 ```
 
 ### Браузерная консоль локально
 
 ```bash
-python -m http.server 5500 --directory docs
-# открыть http://localhost:5500
+python -m http.server 8080 --directory docs
+# открыть http://127.0.0.1:8080/
 ```
 
 ### Эндпоинты API
 
 ```bash
-GET  /health      # проверка работоспособности
-POST /recommend   # {"user_id": 42, "k": 10}
-GET  /docs        # Swagger UI
+GET  /api/v1/health          # статус сервиса
+GET  /api/v1/popular?k=10    # precision-оптимум (popularity)
+POST /api/v1/recommend       # {"user_id": 42, "k": 10} — персональный CF
+GET  /docs                   # Swagger UI
 ```
 
 ## Качество кода
@@ -194,49 +187,24 @@ GET  /docs        # Swagger UI
 | Инструмент | Проверка | Результат |
 |---|---|---|
 | ruff | линтинг, сортировка импортов, безопасность | 0 ошибок |
-| black | форматирование | 8/8 файлов |
-| mypy | статическая типизация (`disallow_untyped_defs`) | 5/5 файлов |
-| pytest | модульные тесты + покрытие | 8/8, покрытие 66% |
+| black | форматирование | все файлы |
+| mypy strict | статическая типизация | 10 файлов, 0 ошибок |
+| pytest-cov | модульные тесты + покрытие | 53 passed, 91% |
 | GitHub Actions | матрица Python 3.11 + 3.12 | блок-гейт при покрытии < 60% |
-| pre-commit | проверки перед каждым коммитом | trailing whitespace, YAML, large files |
+| pre-commit | trailing whitespace, YAML, large files | все проверки |
 
 Все проверки запускаются локально через `make lint` и `make test`, а также автоматически в CI при каждом push и pull request.
 
+## Документация
+
+| Документ | Назначение |
+|---|---|
+| `docs/experiments.md` | Полный отчёт bake-off + temporal-паттерны |
+| `docs/metrics_methodology.md` | Формулы, веса воронки, ограничения |
+| `docs/data_governance.md` | Источники данных, риски CRISP-DM, объёмы и затраты |
+| `CHANGELOG.md` | История изменений в формате Keep a Changelog |
+| `.env.example` | Шаблон переменных окружения |
+
 ---
 
-**Автор:** Natalia Smirnova · **Лицензия:** MIT · **Дата:** 2026-12-21
-
-## Data Governance
-
-Полный анализ управления данными: источники, процесс получения, риски по этапам CRISP-DM, объёмы и затраты на хранение.
-
-📄 [docs/data_governance.md](docs/data_governance.md)
-
-## Эксперименты и честные результаты
-
-Bake-off из семи рекомендательных моделей на едином протоколе (временной сплит 80/20, 4 269 пользователей оценки, Precision@10):
-
-| Метод | Precision@10 |
-|---|---|
-| Popularity baseline | 0.004123 |
-| RRF (session + popularity) | 0.003350 |
-| Co-purchase CF + fallback | 0.003092 |
-| Session item2item | 0.001476 |
-| Косинусный Item-Item CF | 0.000609 |
-| Латентные факторы (SVD) | 0.000586 |
-| Debiased CF | 0.000211 |
-
-Вывод: в данном датасете популярность является precision-оптимальным предиктором покупок; персонализация по просмотрам не превосходит её ни в одной из семи форм. Причины: 9 966 покупок в train, cold-start 74.30%, плотность матрицы 0.01725%.
-
-/api/v1/popular — precision-оптимальный ранжир. /api/v1/recommend — персонализация для diversity и UX с задокументированным компромиссом.
-
-Полный отчёт: [docs/experiments.md](docs/experiments.md)
-
-## EDA
-
-![Распределение действий](docs/img/eda_actions.png)
-![Событий в день](docs/img/eda_daily.png)
-![Активность пользователей](docs/img/eda_user_activity.png)
-![Воронка](docs/img/eda_funnel.png)
-
-Ключевые факты: 781 523 события за май–сентябрь 2015; действия view 719 558 / addtocart 44 255 / transaction 17 710; конверсия пары view→transaction ≈ 2.7%, addtocart→transaction ≈ 29.5%. Распределение активности тяжелохвостое (log-шкала), что типично для ритейла и объясняет силу popularity baseline.
+**Автор:** Elena Pchelnikova · **Лицензия:** MIT · **Дата:** 2026-12-24
