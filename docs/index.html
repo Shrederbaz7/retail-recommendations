@@ -60,7 +60,21 @@ select{width:100%;background:#12151A;color:var(--t1);border:1px solid var(--line
 .drawer a.link{color:var(--acc);text-decoration:none;font-size:13px;display:inline-flex;align-items:center;gap:6px;margin-top:8px}
 .drawer a.link:hover{text-decoration:underline}
 @media(max-width:860px){.cgrid{grid-template-columns:1fr}.mrow{grid-template-columns:1fr 70px 56px}.mbar{grid-column:1/-1;order:3}.drawer{width:100vw}}
-</style></head><body>
+.api{padding:72px 0;border-bottom:1px solid var(--line)}
+.agrid{display:grid;grid-template-columns:1fr 1fr;gap:32px;margin-top:32px}
+@media(max-width:860px){.agrid{grid-template-columns:1fr}}
+.ep{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.ep:last-child{border:none}
+.mth{font:600 11px ui-monospace,Menlo,monospace;letter-spacing:.04em;padding:3px 8px;border-radius:4px;flex-shrink:0}
+.mth.get{color:#59E3C0;background:rgba(89,227,192,.1)}
+.mth.post{color:#F5A623;background:rgba(245,166,35,.1)}
+.ep code{font:13px ui-monospace,Menlo,monospace;color:var(--t1)}
+.ep span{font-size:12px;color:var(--t3);margin-left:auto}
+.cpy{background:none;border:1px solid var(--line);color:var(--t3);border-radius:6px;padding:4px 10px;font-size:11px;cursor:pointer;flex-shrink:0}
+.cpy:hover{color:var(--acc);border-color:var(--acc)}
+pre{background:rgba(255,255,255,.03);border:1px solid var(--line);border-radius:10px;padding:16px;font:12.5px/1.7 ui-monospace,Menlo,monospace;color:var(--t2);overflow-x:auto;margin-bottom:16px}
+pre b{color:var(--t1);font-weight:500}
+pre .k{color:#59E3C0}pre .s{color:#F5A623}</style></head><body>
 <div class="wrap">
 <header><div class="brand">Retail Rocket <em>/</em> консоль</div>
 <nav><a href="#methods">Методы</a><a href="#console">Консоль</a><a class="open-m">Методология</a></nav></header>
@@ -102,7 +116,33 @@ select{width:100%;background:#12151A;color:var(--t1);border:1px solid var(--line
 </div>
 </section>
 </div>
-<div class="overlay" id="ov"></div>
+<section class="api" id="api">
+<div class="label">API · FastAPI · версионирование</div>
+<div class="agrid">
+<div>
+<div class="ep"><span class="mth get">GET</span><code>/api/v1/health</code><span>статус сервиса</span><button class="cpy" data-c="curl http://localhost:8000/api/v1/health">копировать</button></div>
+<div class="ep"><span class="mth get">GET</span><code>/api/v1/popular?k=10</code><span>precision-оптимум</span><button class="cpy" data-c="curl http://localhost:8000/api/v1/popular?k=10">копировать</button></div>
+<div class="ep"><span class="mth post">POST</span><code>/api/v1/recommend</code><span>персональный CF</span><button class="cpy" data-c="curl -X POST http://localhost:8000/api/v1/recommend -H 'Content-Type: application/json' -d '{&quot;user_id&quot;: 42, &quot;k&quot;: 10}'">копировать</button></div>
+<div class="ep"><span class="mth get">GET</span><code>/docs</code><span>Swagger UI</span></div>
+</div>
+<div>
+<pre><span class="k"># поднять контейнер</span>
+docker-compose up --build -d
+
+<span class="k"># проверить здоровье</span>
+curl http://localhost:8000/api/v1/health</pre>
+<pre><span class="k"># запрос рекомендаций</span>
+curl -X POST http://localhost:8000/api/v1/recommend \
+  -H <span class="s">"Content-Type: application/json"</span> \
+  -d <span class="s">'{"user_id": 42, "k": 10}'</span>
+
+<span class="k"># ответ</span>
+<b>{</b>"user_id": 42, "k": 10,
+ <b>"items"</b>: [249247, 358428, 25762, ...],
+ <b>"model"</b>: "item-item-cf-v0.1.0"<b>}</b></pre>
+</div>
+</div>
+</section><div class="overlay" id="ov"></div>
 <aside class="drawer" id="dr">
 <header><h3>Методология</h3><button class="close" id="cl">×</button></header>
 <div class="body">
@@ -157,5 +197,5 @@ function closeDr(){$('ov').classList.remove('open');$('dr').classList.remove('op
 document.querySelectorAll('.open-m,.info').forEach(el=>el.addEventListener('click',e=>{e.preventDefault();openDr(el.dataset.anchor);}));
 $('cl').onclick=closeDr;$('ov').onclick=closeDr;
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeDr();});
-</script>
+document.querySelectorAll('.cpy').forEach(b=>b.onclick=()=>{navigator.clipboard.writeText(b.dataset.c).then(()=>{b.textContent='скопировано';setTimeout(()=>b.textContent='копировать',1200)})});</script>
 </body></html>
