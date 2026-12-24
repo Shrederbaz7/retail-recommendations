@@ -63,11 +63,6 @@
 
 ## Временные паттерны
 
-![Активность по часам](img/temporal_hourly.png)
-![Просмотры vs покупки по часам](img/temporal_hourly_split.png)
-![Дни недели](img/temporal_dow.png)
-![Временной тренд](img/temporal_trend.png)
-![Время до покупки](img/temporal_time_to_purchase.png)
 
 **Ключевые факты:**
 - Пик активности: 20:00 (вечерний шоппинг)
