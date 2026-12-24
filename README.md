@@ -201,10 +201,10 @@ GET  /docs                   # Swagger UI
 |---|---|
 | `docs/experiments.md` | Полный отчёт bake-off + temporal-паттерны |
 | `docs/metrics_methodology.md` | Формулы, веса воронки, ограничения |
-| `docs/data_governance.md` | Источники данных, риски CRISP-DM, объёмы и затраты |
+| `docsNatalia Smirnova` | Источники данных, риски CRISP-DM, объёмы и затраты |
 | `CHANGELOG.md` | История изменений в формате Keep a Changelog |
 | `.env.example` | Шаблон переменных окружения |
 
 ---
 
-**Автор:** Elena Pchelnikova · **Лицензия:** MIT · **Дата:** 2026-12-24
+**Автор:** Natalia Smirnova · **Лицензия:** MIT · **Дата:** 2026-12-24
