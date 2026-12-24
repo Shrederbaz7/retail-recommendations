@@ -5,258 +5,127 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Retail Rocket — консоль рекомендаций</title>
 <style>
-  :root {
-    --bg: #1a1d23;
-    --panel: #242830;
-    --line: #2f343d;
-    --txt: #e6edf3;
-    --mut: #8b98a5;
-    --acc: #4c9aff;
-    --acc-hover: #6ab0ff;
-    --success: #2ecc71;
-    --warn: #f39c12;
-  }
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  body {
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    background: linear-gradient(135deg, var(--bg) 0%, #0f1419 100%);
-    color: var(--txt);
-    min-height: 100vh;
-  }
-  header {
-    padding: 32px 24px;
-    border-bottom: 1px solid var(--line);
-    background: rgba(36, 40, 48, 0.6);
-    backdrop-filter: blur(10px);
-  }
-  header h1 {
-    font-size: 28px;
-    font-weight: 600;
-    margin-bottom: 8px;
-    background: linear-gradient(90deg, var(--acc), var(--success));
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-  }
-  header p { color: var(--mut); font-size: 14px; }
-  main { max-width: 1100px; margin: 0 auto; padding: 32px 24px; }
-  .banner {
-    background: var(--panel);
-    border: 1px solid var(--line);
-    border-left: 4px solid var(--acc);
-    padding: 16px 20px;
-    border-radius: 8px;
-    margin-bottom: 24px;
-    font-size: 14px;
-    line-height: 1.6;
-  }
-  .controls {
-    display: flex;
-    gap: 20px;
-    flex-wrap: wrap;
-    margin-bottom: 28px;
-    background: var(--panel);
-    padding: 20px;
-    border-radius: 12px;
-    border: 1px solid var(--line);
-  }
-  label {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    font-size: 13px;
-    color: var(--mut);
-    font-weight: 500;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-  }
-  select {
-    background: var(--bg);
-    color: var(--txt);
-    border: 1px solid var(--line);
-    padding: 10px 14px;
-    border-radius: 8px;
-    min-width: 240px;
-    font-size: 15px;
-    transition: border-color 0.2s;
-    cursor: pointer;
-  }
-  select:hover { border-color: var(--acc); }
-  select:focus { outline: none; border-color: var(--acc); box-shadow: 0 0 0 3px rgba(76, 154, 255, 0.2); }
-  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
-  @media (max-width: 760px) { .grid { grid-template-columns: 1fr; } }
-  .card {
-    background: var(--panel);
-    border: 1px solid var(--line);
-    border-radius: 12px;
-    padding: 24px;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
-  }
-  .card h2 {
-    font-size: 18px;
-    font-weight: 600;
-    margin-bottom: 16px;
-    color: var(--acc);
-  }
-  .row {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 10px 0;
-    border-bottom: 1px solid var(--line);
-    font-size: 14px;
-    transition: background 0.15s;
-  }
-  .row:last-child { border-bottom: none; }
-  .row:hover { background: rgba(76, 154, 255, 0.05); }
-  .bar {
-    height: 6px;
-    background: linear-gradient(90deg, var(--acc), var(--success));
-    border-radius: 3px;
-    transition: width 0.3s ease;
-  }
-  .mut { color: var(--mut); }
-  .item-preview {
-    width: 80px;
-    height: 80px;
-    border-radius: 8px;
-    object-fit: cover;
-    background: var(--line);
-  }
-  .breadcrumb {
-    display: flex;
-    gap: 8px;
-    align-items: center;
-    font-size: 13px;
-    color: var(--mut);
-  }
-  .breadcrumb span { background: var(--bg); padding: 4px 8px; border-radius: 4px; }
-  .breadcrumb span:last-child { background: var(--acc); color: white; }
-  #status {
-    color: var(--mut);
-    font-size: 14px;
-    margin-bottom: 20px;
-    padding: 12px 16px;
-    background: var(--panel);
-    border-radius: 8px;
-    border: 1px solid var(--line);
-  }
-  @keyframes fadeIn {
-    from { opacity: 0; transform: translateY(10px); }
-    to { opacity: 1; transform: translateY(0); }
-  }
-  .fade-in { animation: fadeIn 0.3s ease; }
+:root{--bg:#ededeb;--light:#cfe0c3;--dark:#14402c;--lime:#c9f24e;--ink:#0e3b28;--mut:#8a8f8c;--white:#fff}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+header{padding:48px 24px 24px;max-width:1100px;margin:0 auto}
+.pill{display:inline-flex;align-items:center;gap:8px;background:var(--lime);color:var(--ink);border:none;border-radius:999px;padding:10px 18px;font-size:14px;font-weight:600;cursor:pointer;text-decoration:none}
+.pill.dark{background:var(--dark);color:var(--white)}
+h1{font-size:clamp(28px,5vw,52px);line-height:1.05;margin:20px 0 8px;font-weight:500}
+h1 b{display:block;font-weight:800;text-transform:uppercase;letter-spacing:-0.5px}
+.kicker{color:var(--mut);font-size:13px}
+.marquee{overflow:hidden;border-block:1px solid #d8d8d4;background:#f4f4f1;padding:12px 0}
+.track{display:inline-flex;gap:12px;white-space:nowrap;animation:scroll 40s linear infinite}
+.track span{background:var(--white);border:1px solid #e2e2de;border-radius:999px;padding:8px 16px;font-size:13px}
+@keyframes scroll{to{transform:translateX(-50%)}}
+main{max-width:1100px;margin:0 auto;padding:32px 24px 64px}
+.controls{display:flex;gap:16px;flex-wrap:wrap;align-items:center;background:var(--white);border-radius:20px;padding:20px;margin-bottom:24px;box-shadow:0 8px 24px rgba(20,64,44,.08)}
+label{display:flex;flex-direction:column;gap:6px;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:var(--mut)}
+select{border:1px solid #d8d8d4;background:var(--bg);border-radius:999px;padding:10px 16px;font-size:15px;color:var(--ink);min-width:220px}
+select:focus{outline:2px solid var(--lime)}
+.switch{position:relative;width:52px;height:28px;display:inline-block}
+.switch input{opacity:0;width:0;height:0}
+.slider{position:absolute;inset:0;background:#c9c9c5;border-radius:999px;transition:.2s;cursor:pointer}
+.slider:before{content:"";position:absolute;width:22px;height:22px;left:3px;top:3px;background:var(--white);border-radius:50%;transition:.2s}
+.switch input:checked+.slider{background:var(--lime)}
+.switch input:checked+.slider:before{transform:translateX(24px)}
+.grid{display:grid;grid-template-columns:1fr 1.2fr;gap:24px}
+@media(max-width:820px){.grid{grid-template-columns:1fr}}
+.card{border-radius:24px;padding:24px;min-height:320px}
+.card.light{background:var(--light)}
+.card.dark{background:var(--dark);color:#eaf5e6}
+.card h2{font-size:18px;margin-bottom:16px}
+img.thumb{width:96px;height:96px;border-radius:16px;object-fit:cover;background:#fff}
+.row{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.12);font-size:14px}
+.card.light .row{border-color:rgba(14,59,40,.12)}
+.row:last-child{border:none}
+.bar{height:6px;border-radius:3px;background:var(--lime)}
+.crumb{display:flex;flex-wrap:wrap;gap:6px;font-size:12px}
+.crumb i{font-style:normal;background:var(--white);border-radius:999px;padding:4px 10px}
+.crumb i:last-child{background:var(--lime)}
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:40px}
+@media(max-width:820px){.steps{grid-template-columns:repeat(2,1fr)}}
+.step{background:var(--white);border-radius:20px;padding:20px}
+.step b{font-size:28px;font-weight:800;color:var(--dark)}
+.step p{font-size:13px;color:var(--mut);margin-top:6px}
+#status{font-size:13px;color:var(--mut);margin-bottom:12px}
 </style>
 </head>
 <body>
 <header>
-  <h1>Retail Rocket — консоль рекомендаций</h1>
-  <p>Реальные данные: 781 523 события, 65 969 пользователей, 36 065 товаров. Демо: топ-500 товаров.</p>
+  <span class="pill">Консоль рекомендаций ↘</span>
+  <h1>мы анализируем поведение и<b>рекомендуем лучшее</b></h1>
+  <p class="kicker">#retail-rocket · реальные данные · bake-off семи моделей</p>
 </header>
+<div class="marquee"><div class="track" id="track"></div></div>
 <main>
-  <div class="banner">
-    <strong>Bake-off из семи моделей:</strong> популярность — precision-оптимальный предиктор покупок
-    (Precision@10 = 0.004123). Персональный Item-Item CF сохранён для diversity и UX.
-    <a href="experiments.md" style="color: var(--acc);">Отчёт →</a>
-  </div>
   <div id="status">Загрузка demo_data.json…</div>
   <div class="controls">
-    <label>Товар
-      <select id="itemSelect"></select>
-    </label>
+    <label>Товар<select id="itemSelect"></select></label>
     <label>Метод
-      <select id="method">
-        <option value="cf">Item-Item CF (персональный)</option>
-        <option value="pop">Popularity (precision-оптимальный)</option>
-      </select>
+      <span class="switch"><input type="checkbox" id="methodToggle"><span class="slider"></span></span>
     </label>
+    <label id="methodName">Item-Item CF (персональный)</label>
+    <a class="pill dark" href="experiments.md">Отчёт →</a>
   </div>
   <div class="grid">
-    <div class="card">
-      <h2>Карточка товара</h2>
+    <div class="card light">
+      <h2>Товар</h2>
       <div id="info"></div>
     </div>
-    <div class="card">
+    <div class="card dark">
       <h2 id="recTitle">Рекомендации</h2>
       <div id="recs"></div>
     </div>
   </div>
+  <div class="steps">
+    <div class="step"><b>1</b><p>Данные: 781 523 события, k-core 5</p></div>
+    <div class="step"><b>2</b><p>Временной сплит 80/20 без утечки</p></div>
+    <div class="step"><b>3</b><p>Bake-off: 7 моделей, единый протокол</p></div>
+    <div class="step"><b>4</b><p>API /api/v1 и консоль на Pages</p></div>
+  </div>
 </main>
 <script>
-const DATA_URL = "demo_data.json";
 let DATA = null;
-
-function el(id) { return document.getElementById(id); }
-
-function categoryPath(catId) {
-  const path = [];
-  let cur = catId;
-  const seen = new Set();
-  while (cur && cur !== 0 && !seen.has(cur)) {
-    seen.add(cur);
-    path.unshift(cur);
-    cur = DATA.tree[cur] || 0;
-  }
-  return path;
-}
-
-function renderInfo(iid) {
-  const cat = DATA.categories[iid] || 0;
-  const path = categoryPath(cat);
-  const imgUrl = `https://picsum.photos/seed/${iid}/200/200`;
+const el = id => document.getElementById(id);
+const FACTS = ["781 523 события","65 969 пользователей","36 065 товаров","k-core: порог 5","плотность 0.01725%","bake-off: 7 моделей","популярность = precision-оптимум","Precision@10 = 0.004123","cold-start 74.3%","сплит 80/20 по времени"];
+function crumb(cat){const p=[];let c=cat;const s=new Set();while(c&&c!==0&&!s.has(c)){s.add(c);p.unshift(c);c=DATA.tree[c]||0}return p}
+function renderInfo(iid){
+  const cat=DATA.categories[iid]||0, path=crumb(cat);
   el("info").innerHTML =
-    `<img src="${imgUrl}" alt="item ${iid}" class="item-preview">` +
-    '<div class="row"><span class="mut">item_id</span><span>' + iid + '</span></div>' +
-    '<div class="row"><span class="mut">category_id</span><span>' + cat + '</span></div>' +
-    '<div class="row"><span class="mut">Путь категории</span><span class="breadcrumb">' +
-    (path.map((c, i) => `<span>${c}</span>${i < path.length - 1 ? ' → ' : ''}`).join('') || '—') +
-    '</span></div>' +
-    '<div class="row"><span class="mut">Соседей в матрице</span><span>' + (DATA.neighbors[iid] || []).length + '</span></div>';
+    '<img class="thumb" src="https://picsum.photos/seed/'+iid+'/200/200" alt="item '+iid+'">' +
+    '<div class="row"><span>item_id</span><b>'+iid+'</b></div>' +
+    '<div class="row"><span>category_id</span><b>'+cat+'</b></div>' +
+    '<div class="row"><span>путь</span><span class="crumb">'+path.map(c=>'<i>'+c+'</i>').join('')+'</span></div>' +
+    '<div class="row"><span>соседей</span><b>'+(DATA.neighbors[iid]||[]).length+'</b></div>';
 }
-
-function renderRecs(iid) {
-  const method = el("method").value;
-  let rows;
-  if (method === "cf") {
-    el("recTitle").textContent = "Item-Item CF: top-10 соседей";
-    rows = (DATA.neighbors[iid] || []).slice(0, 10).map(n => ({ id: n.item_id, score: n.score }));
-  } else {
-    el("recTitle").textContent = "Popularity: top-10 по покупкам";
-    rows = DATA.item_ids.slice(0, 10).map((id, i) => ({ id: id, score: 1 / (i + 1) }));
-  }
-  if (!rows.length) { el("recs").innerHTML = '<div class="mut">Нет данных</div>'; return; }
-  const max = Math.max(...rows.map(r => r.score));
-  el("recs").innerHTML = rows.map(r => {
-    const imgUrl = `https://picsum.photos/seed/${r.id}/80/80`;
-    return `<div class="row fade-in">
-      <img src="${imgUrl}" alt="${r.id}" style="width: 50px; height: 50px; border-radius: 6px; object-fit: cover;">
-      <span style="flex: 1; margin-left: 12px;">${r.id}</span>
-      <span style="width: 40%"><span class="bar" style="width: ${Math.round(100 * r.score / max)}%"></span></span>
-      <span class="mut" style="margin-left: 12px;">${r.score.toFixed(4)}</span>
-    </div>`;
-  }).join("");
+function renderRecs(iid){
+  const pop = el("methodToggle").checked;
+  el("methodName").textContent = pop ? "Popularity (precision-оптимум)" : "Item-Item CF (персональный)";
+  el("recTitle").textContent = pop ? "Popularity: top-10" : "Item-Item CF: top-10";
+  const rows = pop
+    ? DATA.item_ids.slice(0,10).map((id,i)=>({id:id,score:1/(i+1)}))
+    : (DATA.neighbors[iid]||[]).slice(0,10);
+  if(!rows.length){el("recs").innerHTML='<div class="row">Нет данных</div>';return}
+  const max=Math.max(...rows.map(r=>r.score));
+  el("recs").innerHTML = rows.map(r=>
+    '<div class="row"><img style="width:44px;height:44px;border-radius:10px;object-fit:cover" src="https://picsum.photos/seed/'+r.id+'/80/80" alt="">' +
+    '<span style="flex:1">'+r.id+'</span>' +
+    '<span style="width:34%"><span class="bar" style="width:'+Math.round(100*r.score/max)+'%"></span></span>' +
+    '<span>'+r.score.toFixed(4)+'</span></div>').join("");
 }
-
-function render() {
-  const iid = parseInt(el("itemSelect").value, 10);
-  renderInfo(iid);
-  renderRecs(iid);
-}
-
-async function load() {
-  try {
-    const res = await fetch(DATA_URL);
-    if (!res.ok) throw new Error("HTTP " + res.status);
-    DATA = await res.json();
-    el("status").textContent = "✓ Загружено: " + DATA.item_ids.length + " товаров, " +
-      Object.keys(DATA.tree).length + " категорий.";
-    el("itemSelect").innerHTML = DATA.item_ids.map(id => '<option value="' + id + '">' + id + '</option>').join("");
-    el("itemSelect").addEventListener("change", render);
-    el("method").addEventListener("change", render);
+function render(){const iid=parseInt(el("itemSelect").value,10)||DATA.item_ids[0];renderInfo(iid);renderRecs(iid)}
+async function load(){
+  el("track").innerHTML = FACTS.concat(FACTS).map(f=>'<span>'+f+'</span>').join("");
+  try{
+    const res=await fetch("demo_data.json");
+    if(!res.ok) throw new Error("HTTP "+res.status);
+    DATA=await res.json();
+    el("status").textContent="Загружено: "+DATA.item_ids.length+" товаров, "+Object.keys(DATA.tree).length+" категорий.";
+    el("itemSelect").innerHTML=DATA.item_ids.map(id=>'<option value="'+id+'">'+id+'</option>').join("");
+    el("itemSelect").onchange=render; el("methodToggle").onchange=render;
     render();
-  } catch (e) {
-    el("status").textContent = "✗ Не удалось загрузить demo_data.json (" + e.message + "). " +
-      "Локально запустите: python -m http.server 8080 --directory docs";
-  }
+  }catch(e){el("status").textContent="Не удалось загрузить demo_data.json ("+e.message+"). Локально: python -m http.server 8080 --directory docs"}
 }
 load();
 </script>
